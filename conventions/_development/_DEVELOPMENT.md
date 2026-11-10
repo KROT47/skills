@@ -4,6 +4,8 @@
 - Add applicable skills to `.agents/skills/` in the same change.
 - If none is available, say so in the change summary.
 
+add skills using `npx skills`
+
 ## Routing
 
 | Action | Read |

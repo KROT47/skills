@@ -8,20 +8,36 @@ This document applies **only to standalone CLI scripts**, including shell, TypeS
 
 ## Files and execution
 
-- Within each independent scope of CLI utilities, place user commands in `scripts/`, modules used by those commands in `scripts/utils/`, and CLI utility tests in `scripts/tests/`. Name the test directory `tests/` and place it beside `utils/`, not inside it. In repository workflows, keep groups organized by purpose, each with its own `utils/` and `tests/`. Do not nest `scripts/` inside another `scripts/`.
-- Separate CLI utility files by purpose, not just by name: place test runners, offline/live/smoke tests, and helpers/fixtures used only by tests in `tests/`; keep runtime validation and other operational utilities in `utils/`. Do not move dependency, vendor, or generated files to satisfy this convention.
-- Place CLI utilities for third-party services in `services/<service>/scripts/`. Do not add a root CLI launcher without a need.
-- Keep standalone status/logs/stop/backup/restore operations as user commands. When moving files, preserve working directory, configuration, and data semantics. Do not move unrelated scopes in bulk without a request.
-- Use `snake_case` names and the extension appropriate to the language. Preserve the agreed names of existing public service commands. New Python utilities, including those invoked by agents, must be executable `.py` files, use Python 3.11+, and have a shebang on the first line and a short header. Keep shell for simple operations; do not create wrappers just to provide a `.sh` file.
-- Resolve paths inside a script independently of the working directory. Show commands with an explicit working directory: `./scripts/…` from the repository root, or `cd services/<service>` followed by a service-local command.
+Lay out CLI utilities like this:
+
+```
+<repository>/
+  scripts/                      # every shell command for this scope goes here
+    <command>.sh                # place global shell command a user should run here
+                                #  - use as wrapper to call utils/ and tests/ from it or use as standalone command (to use shebang is ok)
+    utils/                      # place all utility scripts here; keep each one atomic and reusable
+      <module>.<ext>            # write script in any suitable language best for the task (.sh, .py, .ts, ...)
+                                #  - prefer common code language used in the project
+      <scope>/                  # prefer to nest utility scripts deeper
+                                #  - group them by same scope or domain when scripts count for same scope count exceeds 1
+    tests/                      # tests for scripts go here
+    <scope>/                    # prefer to group commands by scope using same `scripts/` layout
+  <path-to-service>/scripts/    # same `scripts/` layout for services scope
+```
+
+- Leave dependency, vendor, and generated files where the project already keeps them.
+- Keep status, logs, stop, backup, and restore as shell commands in this layout.
+- When moving files, keep the working directory, configuration, and data behavior. Move the scope named in the task.
+- Name files in `snake_case` with the extension of their language. Keep the agreed name of an existing public service command.
+- Resolve paths from the script file, so the command works from any working directory. Show that directory in the command: `./scripts/<command>.sh` from the repository root, or `cd services/<service>` and then the service-local command.
 
 ## Simplicity and responsibility
 
 - Keep scripts minimal and perform the work in as few steps as necessary.
 - Extract separate utility scripts only for independent operations with clear responsibilities, inputs, and results. Group related operations in subdirectories by purpose.
-- A separate command is justified when it is useful to run, test, review, and maintain independently. Do not create a script for every algorithm step or small function.
-- Keep helper functions inside the script or a shared importable module. Do not turn them into separate executable commands or add wrappers without an independent responsibility.
-- Prefer shell for simple CLI scripts. When a task requires functionality or complexity that shell does not handle well, prefer TypeScript. Apply the same rule to CLI commands called directly by agents; do not rewrite existing working scripts solely to change their language.
+- Add a separate command when it is useful to run, test, review, and maintain on its own. Keep an algorithm step or a small function inside that command.
+- Keep helper functions inside the script or a shared importable module in `utils/`. The shell script in `scripts/` is the command a user runs.
+- Keep simple work in the shell command. When the work needs TypeScript, put that implementation in `utils/` and call it from the shell command. An agent uses the same split and may run the utility in `utils/` directly. Change a script's language when the task asks for that change.
 - The goal is to separate meaningful operations and simplify maintenance.
 
 ## Confirmation and input
