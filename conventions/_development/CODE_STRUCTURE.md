@@ -15,6 +15,7 @@ Rules for organizing modular code, including module interfaces and imports. A sc
 
 - Give each scope a clear public interface. Use an index file or the equivalent mechanism in the project's language.
 - Export only the functions, types, and values that other scopes need.
+- Place exported functions above local non-exported functions in the same file.
 - Access another scope through its public interface. Do not import its internal files directly.
 - Within a scope, import the required internal module directly. Do not route internal imports through the scope's public interface.
 - Keep public interface files free of startup actions. Importing a module must not start an application or background process.
