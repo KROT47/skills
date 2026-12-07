@@ -5,7 +5,7 @@ description: >-
   follow the relevant indexed guidance for the task.
 ---
 
-# Common conventions skill
+# Opinionated common conventions skill
 
 For every task, read and follow the [common rules](./COMMON.md).
 
@@ -19,5 +19,5 @@ For every task, read and follow the [common rules](./COMMON.md).
 
 | Action | Read |
 | --- | --- |
-| Write, refactor, or review code; create, change, or document a CLI; configure environment variables or service ports; manage workarounds; update dependencies; or introduce a technology or service | [Development](./_development/_DEVELOPMENT.md) |
+| Create or work in a monorepo; write, refactor, or review code; create, change, or document a CLI; configure environment variables or service ports; manage workarounds; update dependencies; or introduce a technology or service | [Development](./_development/_DEVELOPMENT.md) |
 | Find, review, write, move, or remove documentation; add or change document links; save, maintain, or transfer an idea; prepare a code commit; or record an accepted task or significant verification | [Docs](./_docs/_DOCS.md) |

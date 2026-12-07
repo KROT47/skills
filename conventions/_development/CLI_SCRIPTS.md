@@ -2,53 +2,68 @@
 
 ## Scope
 
-This document applies **only to standalone CLI scripts**, including shell, TypeScript, and Python utilities. The layout rules also apply to helper modules and tests for these CLI utilities.
+Apply these rules to standalone CLI scripts in any language, including shell, TypeScript, and Python. Apply the layout and header rules to their helper modules and test scripts. Treat an entry point intended for people to run directly as a user-facing command.
 
-**TypeScript/JavaScript application code, configuration, build tooling, bundler plugins, and application tests with their helpers are outside this document's scope.** A `scripts` entry in `package.json` or execution through Node/Yarn does not make that code a CLI script under these rules. Follow the conventions of the relevant application for its structure.
+Follow the application's conventions for application code, configuration, build tooling, bundler plugins, and application tests and their helpers. Classify files by purpose even when Node, Yarn, or a `package.json` script launches them.
 
 ## Files and execution
 
-Lay out CLI utilities like this:
+- Use the repository's `scripts/` for repository-wide commands and `<service-dir>/scripts/` for commands specific to a service or application. Use the same layout in either tree.
+- Place user-facing shell commands directly in `<scope>/`. Name the scope for the area its commands manage, such as `db` or `deploy`.
 
-```
-<repository>/
-  scripts/                      # every shell command for this scope goes here
-    <command>.sh                # place global shell command a user should run here
-                                #  - use as wrapper to call utils/ and tests/ from it or use as standalone command (to use shebang is ok)
-    utils/                      # place all utility scripts here; keep each one atomic and reusable
-      <module>.<ext>            # write script in any suitable language best for the task (.sh, .py, .ts, ...)
-                                #  - prefer common code language used in the project
-      <scope>/                  # prefer to nest utility scripts deeper
-                                #  - group them by same scope or domain when scripts count for same scope count exceeds 1
-    tests/                      # tests for scripts go here
-    <scope>/                    # prefer to group commands by scope using same `scripts/` layout
-  <path-to-service>/scripts/    # same `scripts/` layout for services scope
+```text
+scripts/
+  utils/                       # global utility scripts which can be reused in any scope
+  <scope>/
+    <command>.sh               # user-facing shell command
+    utils/                     # runtime utilities and modules for this scope
+      <utility>.<ext>
+      <domain>/                # multiple utilities for the same domain
+    tests/                     # CLI tests, runners, fixtures, and test-only helpers
 ```
 
-- Leave dependency, vendor, and generated files where the project already keeps them.
-- Keep status, logs, stop, backup, and restore as shell commands in this layout.
-- When moving files, keep the working directory, configuration, and data behavior. Move the scope named in the task.
-- Name files in `snake_case` with the extension of their language. Keep the agreed name of an existing public service command.
-- Resolve paths from the script file, so the command works from any working directory. Show that directory in the command: `./scripts/<command>.sh` from the repository root, or `cd services/<service>` and then the service-local command.
+- Place an extracted runtime helper in `scripts/utils/` when multiple scopes use it or the task explicitly calls for reuse across scopes. Otherwise, use `scripts/<scope>/utils/`. For callers in different services, share one copy in the repository's `scripts/utils/`.
+- Keep each scope's CLI tests, runners, fixtures, and test-only helpers in `scripts/<scope>/tests/`. Create directories when they have files to hold.
+- Use `snake_case` filenames and the extension for the file's language. Preserve existing public command names.
+- Put the interpreter shebang on line one and set the executable bit on scripts intended for direct execution, including user-facing shell commands. Resolve helpers and bundled files relative to the script so it runs from any working directory.
+- When moving files, limit the move to the requested scope. Preserve how commands resolve user-supplied paths and access configuration and data. Leave dependency, vendor, and generated files in place.
 
 ## Simplicity and responsibility
 
-- Keep scripts minimal and perform the work in as few steps as necessary.
-- Extract separate utility scripts only for independent operations with clear responsibilities, inputs, and results. Group related operations in subdirectories by purpose.
-- Add a separate command when it is useful to run, test, review, and maintain on its own. Keep an algorithm step or a small function inside that command.
-- Keep helper functions inside the script or a shared importable module in `utils/`. The shell script in `scripts/` is the command a user runs.
-- Keep simple work in the shell command. When the work needs TypeScript, put that implementation in `utils/` and call it from the shell command. An agent uses the same split and may run the utility in `utils/` directly. Change a script's language when the task asks for that change.
-- The goal is to separate meaningful operations and simplify maintenance.
+- Expose each independently runnable user operation as its own shell command. Keep status, logs, stop, backup, and restore individually callable when a scope provides them.
+- Implement simple operations in the shell command. Keep local steps and functions there. Extract an executable utility only for an independent operation with defined inputs and results. Put shared runtime functions in an importable module.
+- When a command needs another language, delegate from the shell entry point to a runtime utility. Use the project's existing language for that work when available. Change an existing script's language only when the task requires it. In agent workflows, invoke executable utilities directly as needed.
+
+## Script headers
+
+- Start every script, including internal utilities and test scripts, with a short comment block immediately after any shebang and required language directives. State why someone would use the script, what it does, and what it outputs or changes.
+- Include a runnable example of normal use in the header, with any required arguments. If the script accepts optional inputs, show a second invocation using one. For sourced or imported helpers, show how to load and use them. For tests managed by a runner, show the runner command.
+- State the starting directory for each set of usage examples. From the repository root, a service-local example can use `cd services/api && ./scripts/db/status.sh`.
+
+```sh
+#!/bin/sh
+# Inspect database logs when a connection fails.
+# Print recent log entries from the configured database container.
+# Run from the repository root
+#   ./scripts/db/logs.sh
+#   ./scripts/db/logs.sh --tail 20
+```
+
+## User-facing help
+
+- Implement `--help` for every user-facing command, including wrappers. Handle it before validating required arguments, loading configuration or credentials, checking external tools, or prompting.
+- Print the command's purpose, invocation syntax, supported arguments and options, non-secret defaults, and basic usage examples to stdout. Exit with status `0` without making network calls or changing state.
+- Verify this behavior for each new or changed user-facing command. Invoke its entry point with only `--help` from outside the repository, with stdin closed and required settings unset.
 
 ## Confirmation and input
 
-- **One explicit confirmation is enough for the entire scope shown for the current run, including helpers.** Before making changes, briefly show the target and actions, including access, downloads, and persistent settings. After consent, do not ask again at every step; a refusal ends the run without changes.
-- Do not silently expand the confirmed scope. If a conflict arises or a different action is needed, stop and explain the next step.
-- Validate required input before dependent requests and changes, and non-secret parameters before requesting keys. Show the default in the prompt; Enter selects it. Retry invalid interactive input in place; an invalid CLI argument ends the command with guidance.
-- Reuse existing settings and completed steps on subsequent runs; do not overwrite data or keys or create duplicates. Do not expose secrets in logs, argv, or documentation.
+- Validate each required input before the request or change that depends on it. Validate non-secret inputs before requesting secrets. Keep secrets out of command-line arguments, logs, and documentation.
+- When prompting for a value, display its default if it has one and accept Enter for that default. Retry an invalid response at the same prompt. Reject unknown options and invalid CLI arguments. If required input is missing in a non-interactive run, exit with an error identifying what to supply.
+- Before the first change, show the target and planned actions, including any access, downloads, and persistent settings. Obtain one explicit confirmation for the whole plan, including its helpers. On refusal, an empty response, or end of input, exit before making changes.
+- If a conflict or an action outside the confirmed plan arises, stop and explain what needs a decision. On retries, preserve existing data and keys, reuse settings and resources, and skip completed changes.
 
 ## Output and documentation
 
-- By default, show only the required input, significant result, and next action. Omit successful internal checks and repeated summaries; provide details through `--check`/`--verbose`.
-- Errors must explain the cause and how to continue. Do not proceed with dependent steps or print the full inventory after a single blocker.
-- Keep the README to brief prerequisites, a command, and the next step. Explain mechanics in the header/`--help`, and link to canonical documentation for processes.
+- Write results to stdout and prompts and diagnostics to stderr. Limit default output to required input, significant results, and the next action. If supported, use `--verbose` for detailed diagnostics and `--check` for checks that leave state unchanged.
+- Exit with status `0` on success. On failure, report the cause and next action to stderr, stop dependent work, and exit with a nonzero status.
+- Keep README instructions to prerequisites, a command, and the next step. Link to canonical process documentation. Keep the header, `--help`, and README examples consistent with the implemented arguments.

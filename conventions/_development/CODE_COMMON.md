@@ -19,6 +19,13 @@ Apply these rules when writing, refactoring, or reviewing code, including standa
 - Prefer existing project tools and standard library features before adding dependencies.
 - Do not add abstractions or configuration options for possible future needs.
 
+## Shared constants
+
+- Define a named constant for any value used by multiple files or intended to be adjusted to control system behavior, such as a timeout, retry limit, or threshold.
+- Define each constant once in the narrowest scope that covers its consumers. Keep single-file constants at module level; expose constants needed by other files through the owning scope's interface.
+- Reuse the same constant wherever the same concept applies. Keep equal values with different meanings separate.
+- Keep environment-dependent values in configuration.
+
 ## Verification
 
 - Update affected commands, configuration, tests, and documentation after moving files.

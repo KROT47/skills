@@ -9,21 +9,23 @@ description: >-
 
 # Wikindie pages on disk
 
-Use `wiki/` in the current checkout or task worktree as the wiki root. All page paths below are relative to it. Write pages as Markdown in that directory. A page the app will list and open has the shape below.
+- Use `wiki/` in the current checkout or task worktree as the wiki root.
+- All page paths below are relative to it.
+- Write pages as Markdown in that directory.
+
+## Create
+
+When creating a page, run this in the checkout or task worktree. The script path is relative to this skill:
+
+```bash
+scripts/new_page.sh --parent-dir wiki/Guide --name "My Notes"
+```
+
+`--parent-dir` is the directory that will contain the page. `--name` is the page name.
 
 ## Page id
 
-The only frontmatter a new page needs is its id:
 
-```yaml
----
-id: pg_0123456789abcdef0123456789abcdef
----
-```
-
-Build it as `pg_` plus 32 lowercase hex digits: `crypto.randomUUID()` with the dashes removed. The pattern is `^pg_[a-f0-9]{32}$`.
-
-- Write the id yourself so the page is addressable before the app touches the file.
 - A missing id is filled in on the first tree or page read, and the file is rewritten. You do not know the id until that happens.
 - A short, uppercase, or otherwise invalid id is discarded on that read and replaced.
 - Keep the id when the file moves. Attachments live at `.wikindie/attachments/<id>/` and follow the id. The API rejects an id change. A hand edit that swaps one valid id for another is stored as-is and leaves the old attachment directory behind.
@@ -50,20 +52,7 @@ The index filename is exactly `_Index.md`. A directory without that file is not 
 
 There is no page for the space root. Do not put `_Index.md` at the wiki root.
 
-A leaf with no children:
-
-```markdown
----
-id: pg_0123456789abcdef0123456789abcdef
-title: Notes
----
-
-# Notes
-
-Body.
-```
-
-An index is the same file, stored at `Guide/_Index.md`. Its children are siblings of `_Index.md`.
+An index is stored at `Guide/_Index.md`. Its children are siblings of `_Index.md`.
 
 ## Nesting
 
@@ -84,14 +73,14 @@ Guide/Deep/Topic.md
 
 Keep one storage file per page. `Page.md` and `Page/_Index.md` together produce two tree nodes with the same path; opening the path loads the index.
 
-To add the first child under a leaf, convert the leaf, then write the child. The rename keeps the parent's bytes and id:
+To add the first child under a leaf, convert the leaf, then create the child with `scripts/new_page.sh`. The rename keeps the parent's bytes and id:
 
 ```bash
 mkdir Parent
 mv Parent.md Parent/_Index.md
 ```
 
-Then write `Parent/Child.md` with a new id. A child written while `Parent.md` still exists is not nested under Parent.
+A child created while `Parent.md` still exists is not nested under Parent.
 
 ## Sections
 
@@ -119,7 +108,7 @@ Stay inside the wiki root. A path that escapes it is rejected.
 - Index: rename the whole directory. Children and sections move with it. Renaming only `_Index.md` turns the folder into a non-page, flattens its children, and makes the old index a leaf.
 - The new parent is an existing index page, or the space root. A missing parent is not a page. Convert a leaf parent before moving a page under it.
 - The destination path is free. Do not move a page into its own descendant.
-- Do not copy a page file. Mint a new id when a second page is required.
+- Do not copy a page file. When a second page is required, create it with `scripts/new_page.sh`.
 
 Spaces in a segment are fine: `My Notes.md` is the page `My Notes`.
 

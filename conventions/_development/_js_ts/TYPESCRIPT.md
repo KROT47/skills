@@ -1,6 +1,10 @@
 # TYPESCRIPT
 
-Apply these rules to TypeScript source layout, imports, and re-exports.
+Apply these rules to initial TypeScript setup, source layout, imports, and re-exports.
+
+## Initial setup
+
+- During initial TypeScript setup in a project, install and use the `typescript-project-setup` skill.
 
 ## Source root and alias
 
