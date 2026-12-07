@@ -172,7 +172,7 @@ assert_status 0 "fresh setup exits 0"
 assert_stdout_has "fresh setup reports completion" "Monorepo setup complete: ${fresh_target}"
 assert_file_equals "tracked NODE_ENV stays empty" "${fresh_target}/.env.docker" "NODE_ENV=
 "
-assert_file_equals "local NODE_ENV becomes development" "${fresh_target}/.env.docker.local" "NODE_ENV=development
+assert_file_equals "local env file copies the tracked template" "${fresh_target}/.env.docker.local" "NODE_ENV=
 "
 assert_file_equals "gitignore has the local env entries" "${fresh_target}/.gitignore" "# local env files
 .env.local
@@ -231,7 +231,7 @@ rm -f "${fresh_target}/deploy/docker-compose.dev.yml"
 printf 'changed\n' > "${fresh_target}/.env.docker.local"
 run env -u NODE_ENV -u MONOREPO_INIT "$fresh_tool" --yes "$fresh_target" <&-
 assert_status 0 "second run exits 0"
-assert_stdout_has "second run skips" "Setup skipped: MONOREPO_INIT=true"
+assert_stdout_has "second run skips" "Setup skipped: monorepo is already initialized; pass --force to run setup again"
 assert_file_equals "second run keeps the edited NODE_ENV file" "${fresh_target}/.env.docker.local" "changed
 "
 if [[ ! -e "${fresh_target}/deploy/docker-compose.dev.yml" ]]; then
@@ -283,7 +283,7 @@ else
   fail "copies scripts that were not already present"
 fi
 
-# A missing or empty NODE_ENV replaces the local env file. A quoted value stays.
+# An existing local env file stays in place when NODE_ENV is missing, empty, or quoted.
 missing_root="${work}/missing-env"
 missing_tool="$(stage_tool "$missing_root")"
 missing_target="${work}/missing-env-target"
@@ -291,7 +291,7 @@ mkdir -p "$missing_target"
 printf 'OTHER=1\n' > "${missing_target}/.env.docker.local"
 run env -u NODE_ENV -u MONOREPO_INIT "$missing_tool" --yes "$missing_target" <&-
 assert_status 0 "missing NODE_ENV setup exits 0"
-assert_file_equals "missing NODE_ENV replaces the local env file" "${missing_target}/.env.docker.local" "NODE_ENV=development
+assert_file_equals "missing NODE_ENV leaves the local env file unchanged" "${missing_target}/.env.docker.local" "OTHER=1
 "
 
 empty_root="${work}/empty-env"
@@ -301,7 +301,8 @@ mkdir -p "$empty_target"
 printf 'NODE_ENV=\nOTHER=1\n' > "${empty_target}/.env.docker.local"
 run env -u NODE_ENV -u MONOREPO_INIT "$empty_tool" --yes "$empty_target" <&-
 assert_status 0 "empty NODE_ENV setup exits 0"
-assert_file_equals "empty NODE_ENV replaces the local env file" "${empty_target}/.env.docker.local" "NODE_ENV=development
+assert_file_equals "empty NODE_ENV leaves the local env file unchanged" "${empty_target}/.env.docker.local" "NODE_ENV=
+OTHER=1
 "
 
 quoted_root="${work}/quoted-env"

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Initialize a monorepo layout from the conventions skill.
-# Create directories, Compose files, and env templates, copy scripts without overwriting existing files, and replace .env.docker.local with NODE_ENV=development when NODE_ENV has no value.
+# Create directories, Compose files, and env templates, and copy scripts without overwriting existing files.
 # Write MONOREPO_INIT=true beside this script. Print a completion line, or a skip line when that value is already true.
 # Pass --force to run setup again when that value is already true.
 # Run from the monorepo root
@@ -40,10 +40,6 @@ gitignore_entries=(
 # Configuration: suffix appended to each tracked env template to form its local copy.
 local_env_suffix=".local"
 
-# Configuration: NODE_ENV template. Setup replaces the local copy when NODE_ENV has no value.
-node_env_template=".env.docker"
-node_env_file="${node_env_template}${local_env_suffix}"
-
 # Configuration: Compose files. The first line of each entry is the path relative to the monorepo root.
 compose_files=(
 $'deploy/docker-compose.yml
@@ -66,7 +62,9 @@ services: {}
 
 # Configuration: tracked env templates. The first line of each entry is the path relative to the monorepo root.
 env_files=(
-"${node_env_template}"$'\nNODE_ENV=\n'
+$'.env.docker
+NODE_ENV=
+'
 $'deploy/.env.docker.common
 # Shared settings for every environment.
 '
@@ -110,8 +108,7 @@ Initialize a monorepo once.
 
 Create the root directories, Compose files, and tracked env templates.
 Copy conventions ${assets_scripts_rel} into ${scripts_dir_name}/ without overwriting existing files.
-Create each local env file from its tracked counterpart.
-Replace ${node_env_file} with NODE_ENV=development when NODE_ENV has no value.
+Create each local env file from its tracked counterpart when that local file is missing.
 Add local env entries to .gitignore.
 When setup finishes, write MONOREPO_INIT=true next to this script.
 A later run skips setup while that value is true.
@@ -127,7 +124,6 @@ Options:
 
 Defaults:
   monorepo-root  Current working directory
-  NODE_ENV       development, replacing ${node_env_file} when NODE_ENV has no value
 
 State file:
   <directory of this script>/${init_name}
@@ -208,8 +204,7 @@ Target: ${target}
 Planned actions:
   Create root directories, Compose files, and tracked env templates
   Copy scripts into ${scripts_dir_name}/ without overwriting existing files
-  Create local env files from their tracked counterparts
-  Replace ${node_env_file} with NODE_ENV=development when NODE_ENV has no value
+  Create local env files from their tracked counterparts when those local files are missing
   Add local env entries to .gitignore
   Set MONOREPO_INIT=true in ${init_file}
 Type 'yes' to confirm:
@@ -321,19 +316,6 @@ ensure_trailing_newline() {
   fi
 }
 
-set_node_env_when_unset() {
-  local file="$1"
-  # Any non-space value counts, including quotes and an optional export prefix.
-  local set_pattern='^[[:space:]]*(export[[:space:]]+)?NODE_ENV=[^[:space:]]+'
-  if [[ ! -f "$file" ]]; then
-    die "Environment file not found: $file"
-  fi
-  if grep -Eq -- "$set_pattern" "$file"; then
-    return 0
-  fi
-  printf 'NODE_ENV=development\n' > "$file"
-}
-
 append_gitignore_line() {
   local file="$1"
   local line="$2"
@@ -374,7 +356,6 @@ main() {
   create_directories_compose_and_templates
   copy_tree_without_overwrite "$assets_scripts" "${target}/${scripts_dir_name}"
   create_local_env_files
-  set_node_env_when_unset "${target}/${node_env_file}"
   add_gitignore_entries
   write_init_flag
   printf 'Monorepo setup complete: %s\n' "$target"
