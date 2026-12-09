@@ -7,7 +7,3 @@
   - In translation files and maps, use the language of that file or map.
 - Do not stage files unless explicitly requested or needed for a requested commit.
 - Do not expose secrets or silently change credentials, permissions, agent models, agent reasoning settings, or service tiers.
-
-## Files
-
-- Name Docker Compose files `docker-compose.yml`.

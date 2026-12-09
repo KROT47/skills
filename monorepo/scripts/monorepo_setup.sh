@@ -1,12 +1,12 @@
 #!/bin/bash
-# Initialize a monorepo layout from the conventions skill.
-# Create directories, Compose files, and env templates, and copy scripts without overwriting existing files.
+# Initialize a monorepo layout from the monorepo skill.
+# Create directories, copy the assets tree without overwriting existing files, and add local env copies.
 # Write MONOREPO_INIT=true beside this script. Print a completion line, or a skip line when that value is already true.
 # Pass --force to run setup again when that value is already true.
 # Run from the monorepo root
-#   <conventions>/scripts/monorepo_setup.sh
-#   <conventions>/scripts/monorepo_setup.sh --yes
-#   <conventions>/scripts/monorepo_setup.sh --force
+#   <monorepo-skill>/scripts/monorepo_setup.sh
+#   <monorepo-skill>/scripts/monorepo_setup.sh --yes
+#   <monorepo-skill>/scripts/monorepo_setup.sh --force
 
 set -euo pipefail
 
@@ -16,8 +16,9 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 init_name=".monorepo-init"
 init_file="${script_dir}/${init_name}"
 
-# Configuration: bundled scripts, relative to the conventions directory.
-assets_scripts_rel="assets/scripts"
+# Configuration: bundled tree, relative to this skill directory.
+# Its contents are copied to the monorepo root and keep the same relative paths.
+assets_rel="assets"
 
 # Configuration: directories created in the monorepo root.
 root_directories=(
@@ -25,9 +26,6 @@ root_directories=(
   services
   deploy
 )
-
-# Configuration: script tree copied into the monorepo.
-scripts_dir_name="scripts"
 
 # Configuration: local-env lines added to .gitignore.
 gitignore_entries=(
@@ -40,52 +38,7 @@ gitignore_entries=(
 # Configuration: suffix appended to each tracked env template to form its local copy.
 local_env_suffix=".local"
 
-# Configuration: Compose files. The first line of each entry is the path relative to the monorepo root.
-compose_files=(
-$'deploy/docker-compose.yml
-# Base Docker Compose configuration.
-services: {}
-'
-$'deploy/docker-compose.dev.yml
-# Development extension of the base configuration.
-services: {}
-'
-$'deploy/docker-compose.prod.yml
-# Production extension of the base configuration.
-services: {}
-'
-$'deploy/docker-compose.staging.yml
-# Staging extension of the base configuration.
-services: {}
-'
-)
-
-# Configuration: tracked env templates. The first line of each entry is the path relative to the monorepo root.
-env_files=(
-$'.env.docker
-NODE_ENV=
-'
-$'deploy/.env.docker.common
-# Shared settings for every environment.
-'
-$'deploy/.env.docker.development
-# Development environment settings.
-NODE_ENV=development
-APP_ENV=development
-'
-$'deploy/.env.docker.production
-# Production environment settings.
-NODE_ENV=production
-APP_ENV=production
-'
-$'deploy/.env.docker.staging
-# Staging environment settings.
-NODE_ENV=production
-APP_ENV=staging
-'
-)
-
-assets_scripts=""
+assets=""
 target=""
 assume_yes=0
 force=0
@@ -106,8 +59,8 @@ usage() {
   cat <<EOF
 Initialize a monorepo once.
 
-Create the root directories, Compose files, and tracked env templates.
-Copy conventions ${assets_scripts_rel} into ${scripts_dir_name}/ without overwriting existing files.
+Create the root directories.
+Copy this skill's ${assets_rel} tree into the monorepo, keeping the same relative paths, without overwriting existing files.
 Create each local env file from its tracked counterpart when that local file is missing.
 Add local env entries to .gitignore.
 When setup finishes, write MONOREPO_INIT=true next to this script.
@@ -129,9 +82,9 @@ State file:
   <directory of this script>/${init_name}
 
 Run from the monorepo root:
-  <conventions>/scripts/monorepo_setup.sh
-  <conventions>/scripts/monorepo_setup.sh --yes
-  <conventions>/scripts/monorepo_setup.sh --force
+  <monorepo-skill>/scripts/monorepo_setup.sh
+  <monorepo-skill>/scripts/monorepo_setup.sh --yes
+  <monorepo-skill>/scripts/monorepo_setup.sh --force
 EOF
 }
 
@@ -202,8 +155,8 @@ confirm_plan() {
   cat >&2 <<EOF
 Target: ${target}
 Planned actions:
-  Create root directories, Compose files, and tracked env templates
-  Copy scripts into ${scripts_dir_name}/ without overwriting existing files
+  Create root directories
+  Copy the assets tree without overwriting existing files
   Create local env files from their tracked counterparts when those local files are missing
   Add local env entries to .gitignore
   Set MONOREPO_INIT=true in ${init_file}
@@ -221,46 +174,20 @@ EOF
   fi
 }
 
-resolve_assets_scripts() {
+resolve_assets() {
   local assets_dir
-  assets_dir="$(cd "${script_dir}/.." && pwd)/${assets_scripts_rel}"
+  assets_dir="$(cd "${script_dir}/.." && pwd)/${assets_rel}"
   if [[ ! -d "$assets_dir" ]]; then
-    die "Scripts directory not found: $assets_dir"
+    die "Assets directory not found: $assets_dir"
   fi
-  assets_scripts="$(cd "$assets_dir" && pwd -P)"
+  assets="$(cd "$assets_dir" && pwd -P)"
 }
 
-write_file_if_missing() {
-  local path="$1"
-  if [[ -d "$path" ]]; then
-    die "Expected a file but found a directory: $path"
-  fi
-  if [[ -e "$path" ]]; then
-    cat >/dev/null
-    return 0
-  fi
-  mkdir -p "$(dirname "$path")"
-  cat > "$path"
-}
-
-# Write each configuration entry when its file is missing.
-# The first line of an entry is the path relative to the monorepo root.
-write_configured_files_if_missing() {
-  local entry path_rel body
-  for entry in "$@"; do
-    path_rel="${entry%%$'\n'*}"
-    body="${entry#*$'\n'}"
-    write_file_if_missing "${target}/${path_rel}" <<<"${body%$'\n'}"
-  done
-}
-
-create_directories_compose_and_templates() {
+create_root_directories() {
   local dir
   for dir in "${root_directories[@]}"; do
     mkdir -p "${target}/${dir}"
   done
-  write_configured_files_if_missing "${compose_files[@]}"
-  write_configured_files_if_missing "${env_files[@]}"
 }
 
 copy_tree_without_overwrite() {
@@ -299,11 +226,16 @@ copy_file_if_missing() {
 }
 
 create_local_env_files() {
-  local entry path_rel
-  for entry in "${env_files[@]}"; do
-    path_rel="${entry%%$'\n'*}"
-    copy_file_if_missing "${target}/${path_rel}" "${target}/${path_rel}${local_env_suffix}"
-  done
+  local template
+  if [[ -f "${target}/.env.docker" ]]; then
+    copy_file_if_missing "${target}/.env.docker" "${target}/.env.docker${local_env_suffix}"
+  fi
+  if [[ ! -d "${target}/deploy" ]]; then
+    return 0
+  fi
+  while IFS= read -r -d '' template; do
+    copy_file_if_missing "$template" "${template}${local_env_suffix}"
+  done < <(find "${target}/deploy" -type f \( -name '.env.docker' -o -name '.env.docker.*' \) ! -name '*.local' -print0)
 }
 
 ensure_trailing_newline() {
@@ -351,10 +283,10 @@ main() {
     printf 'Setup skipped: monorepo is already initialized; pass --force to run setup again\n'
     exit 0
   fi
-  resolve_assets_scripts
+  resolve_assets
   confirm_plan
-  create_directories_compose_and_templates
-  copy_tree_without_overwrite "$assets_scripts" "${target}/${scripts_dir_name}"
+  create_root_directories
+  copy_tree_without_overwrite "$assets" "$target"
   create_local_env_files
   add_gitignore_entries
   write_init_flag

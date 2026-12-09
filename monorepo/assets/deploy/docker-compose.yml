@@ -1,0 +1,17 @@
+# Base Docker Compose configuration.
+x-base-image: &base-image
+  image: base-image
+  build:
+    dockerfile: ./base/Dockerfile
+  restart: unless-stopped
+  networks:
+    - common
+
+services:
+  deploy-helper:
+    <<: *base-image
+    profiles: ["tools"]
+    command: ["sleep", "1d"]
+
+networks:
+  common:

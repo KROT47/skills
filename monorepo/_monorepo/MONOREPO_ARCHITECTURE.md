@@ -21,6 +21,10 @@
     .env.docker.production.local       # local copy of the production template
     .env.docker.staging                # tracked staging template
     .env.docker.staging.local          # local copy of the staging template
+    base/                              # base service image
+      Dockerfile
+      docker-entrypoint.sh
+      docker-entrypoint-srv.sh
   scripts/
     deploy/
       compose.sh                      # `docker compose` command with resolved environment variables using NODE_ENV from .env.docker.local

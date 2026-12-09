@@ -2,15 +2,15 @@
 # Check monorepo_setup.sh layout, skip flag, and no-overwrite rules.
 # Run the script against temporary monorepos and compare files, status, and output.
 # Exit 0 when every check passes. Print one line per check.
-# Run from the conventions directory
+# Run from the monorepo skill directory
 #   ./scripts/tests/monorepo_setup.test.sh
 
 set -euo pipefail
 
-conventions_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-source_script="${conventions_dir}/scripts/monorepo_setup.sh"
-source_assets="${conventions_dir}/assets"
-real_init_file="${conventions_dir}/scripts/.monorepo-init"
+skill_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+source_script="${skill_dir}/scripts/monorepo_setup.sh"
+source_assets="${skill_dir}/assets"
+real_init_file="${skill_dir}/scripts/.monorepo-init"
 work="$(mktemp -d)"
 stdout_file=""
 stderr_file=""
@@ -104,11 +104,11 @@ assert_file_equals() {
 
 stage_tool() {
   local root="$1"
-  mkdir -p "${root}/conventions/scripts"
-  cp "$source_script" "${root}/conventions/scripts/monorepo_setup.sh"
-  chmod +x "${root}/conventions/scripts/monorepo_setup.sh"
-  ln -s "$source_assets" "${root}/conventions/assets"
-  printf '%s\n' "${root}/conventions/scripts/monorepo_setup.sh"
+  mkdir -p "${root}/monorepo/scripts"
+  cp "$source_script" "${root}/monorepo/scripts/monorepo_setup.sh"
+  chmod +x "${root}/monorepo/scripts/monorepo_setup.sh"
+  ln -s "$source_assets" "${root}/monorepo/assets"
+  printf '%s\n' "${root}/monorepo/scripts/monorepo_setup.sh"
 }
 
 # --help from outside the repo, stdin closed, required settings unset.
@@ -144,7 +144,7 @@ mkdir -p "$target"
 run env -u NODE_ENV -u MONOREPO_INIT "$tool" --nope "$target"
 assert_status 1 "unknown option fails"
 assert_stderr_has "unknown option names itself" "Unknown option: --nope"
-if [[ ! -e "${tool_root}/conventions/scripts/.monorepo-init" && ! -d "${target}/apps" ]]; then
+if [[ ! -e "${tool_root}/monorepo/scripts/.monorepo-init" && ! -d "${target}/apps" ]]; then
   pass "unknown option creates nothing"
 else
   fail "unknown option creates nothing"
@@ -153,7 +153,7 @@ fi
 run bash -c 'printf "no\n" | env -u NODE_ENV -u MONOREPO_INIT "$1" "$2"' bash "$tool" "$target"
 assert_status 1 "refused confirmation fails"
 assert_stderr_has "refusal reports aborted" "Aborted"
-if [[ ! -e "${tool_root}/conventions/scripts/.monorepo-init" && ! -d "${target}/apps" ]]; then
+if [[ ! -e "${tool_root}/monorepo/scripts/.monorepo-init" && ! -d "${target}/apps" ]]; then
   pass "refused confirmation creates nothing"
 else
   fail "refused confirmation creates nothing"
@@ -194,6 +194,9 @@ for required in \
   deploy/.env.docker.production.local \
   deploy/.env.docker.staging \
   deploy/.env.docker.staging.local \
+  deploy/base/Dockerfile \
+  deploy/base/docker-entrypoint.sh \
+  deploy/base/docker-entrypoint-srv.sh \
   scripts/deploy/compose.sh \
   scripts/utils/confirm.sh
 do
@@ -208,7 +211,7 @@ if [[ -d "${fresh_target}/apps" && -d "${fresh_target}/services" ]]; then
 else
   fail "apps and services are directories"
 fi
-assert_file_equals "init flag is true beside the script" "${fresh_root}/conventions/scripts/.monorepo-init" "MONOREPO_INIT=true
+assert_file_equals "init flag is true beside the script" "${fresh_root}/monorepo/scripts/.monorepo-init" "MONOREPO_INIT=true
 "
 if [[ ! -e "${fresh_target}/.monorepo-init" ]]; then
   pass "init flag is not written in the monorepo root"
@@ -219,6 +222,16 @@ if cmp -s "${source_assets}/scripts/deploy/compose.sh" "${fresh_target}/scripts/
   pass "copies compose.sh unchanged"
 else
   fail "copies compose.sh unchanged"
+fi
+if cmp -s "${source_assets}/deploy/docker-compose.yml" "${fresh_target}/deploy/docker-compose.yml"; then
+  pass "copies docker-compose.yml unchanged"
+else
+  fail "copies docker-compose.yml unchanged"
+fi
+if cmp -s "${source_assets}/deploy/base/Dockerfile" "${fresh_target}/deploy/base/Dockerfile"; then
+  pass "copies the base Dockerfile unchanged"
+else
+  fail "copies the base Dockerfile unchanged"
 fi
 if [[ -x "${fresh_target}/scripts/deploy/compose.sh" ]]; then
   pass "preserves compose.sh executable bit"
@@ -257,11 +270,12 @@ fi
 keep_root="${work}/keep"
 keep_tool="$(stage_tool "$keep_root")"
 keep_target="${work}/keep-target"
-mkdir -p "${keep_target}/scripts/deploy" "${keep_target}/deploy"
+mkdir -p "${keep_target}/scripts/deploy" "${keep_target}/deploy/base"
 printf 'KEEP COMPOSE\n' > "${keep_target}/scripts/deploy/compose.sh"
 printf 'KEEP=1\nNODE_ENV=production\n' > "${keep_target}/.env.docker.local"
 printf '# project\n' > "${keep_target}/.gitignore"
 printf 'services: { legacy: {} }\n' > "${keep_target}/deploy/docker-compose.yml"
+printf 'FROM scratch\n' > "${keep_target}/deploy/base/Dockerfile"
 run env -u NODE_ENV -u MONOREPO_INIT "$keep_tool" --yes "$keep_target" <&-
 assert_status 0 "partial setup exits 0"
 assert_file_equals "existing compose.sh is not overwritten" "${keep_target}/scripts/deploy/compose.sh" "KEEP COMPOSE
@@ -270,6 +284,8 @@ assert_file_equals "existing NODE_ENV is not overwritten" "${keep_target}/.env.d
 NODE_ENV=production
 "
 assert_file_equals "existing compose file is not overwritten" "${keep_target}/deploy/docker-compose.yml" "services: { legacy: {} }
+"
+assert_file_equals "existing base Dockerfile is not overwritten" "${keep_target}/deploy/base/Dockerfile" "FROM scratch
 "
 assert_file_equals "gitignore keeps existing lines and adds missing entries" "${keep_target}/.gitignore" "# project
 # local env files

@@ -9,7 +9,6 @@
 
 | Action | Read |
 | --- | --- |
-| Create or work in a monorepo; create or initialize a monorepo; or add applications or third-party services, or extend deployment in an existing monorepo | [MONOREPO](./_monorepo/_MONOREPO.md) |
 | Configure environment variables or service ports | [ENV](./ENV.md) |
 | Add, change, or remove workarounds, or update dependencies | [WORKAROUNDS](./WORKAROUNDS.md) |
 | Write, refactor, or review code, including standalone CLI scripts | [CODE_COMMON](./CODE_COMMON.md) |
