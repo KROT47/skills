@@ -28,6 +28,7 @@
   scripts/
     deploy/
       compose.sh                      # `docker compose` command with resolved environment variables using NODE_ENV from .env.docker.local
+      recreate.sh                     # `compose.sh up --force-recreate --build` with extra args passed through
   .env.docker                         # contains NODE_ENV which defines current environment (development, production, staging)
   .env.docker.local                   # local copy of the .env.docker file (here you set NODE_ENV)
 ```
