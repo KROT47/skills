@@ -34,4 +34,5 @@
 
 - The application names above are examples. Create only the applications and services the project needs.
 - Every launch or build combines the base Compose file with the selected environment's extension and uses both the common local env file and that environment's local env file.
-- Keep secret values out of tracked env templates.
+- Tracked env templates hold setting names and non-sensitive defaults only.
+- `.local` env files are git-ignored and user-managed. Do not read, print, or edit them.
