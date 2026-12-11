@@ -13,4 +13,4 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 . ./utils/_deploy_common.sh
 ### ------------- PREPARING END ------------- ###
 
-"$DOCKER_COMPOSE_SCRIPT" up --force-recreate --build "$@"
+"$DOCKER_COMPOSE_SCRIPT" up -d --force-recreate --build "$@"
