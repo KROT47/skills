@@ -43,12 +43,39 @@ prepare_deploy_helper() {
 
 # Executes a command inside the deploy-helper container.
 # Caller is responsible for prepare_deploy_helper / ensure lifecycle.
+# Usage: run_in_deploy_helper_cmd [exec flags...] [--] <command> [args...]
+# Leading flags are passed to docker compose exec; use -- if the command itself starts with -.
 run_in_deploy_helper_cmd() {
+    local exec_flags=()
+    while [ $# -gt 0 ]; do
+        case "$1" in
+        --)
+            shift
+            break
+            ;;
+        -e | --env | -u | --user | -w | --workdir | --index)
+            if [ $# -lt 2 ]; then
+                log error "run_in_deploy_helper_cmd: $1 requires a value"
+                return 1
+            fi
+            exec_flags+=("$1" "$2")
+            shift 2
+            ;;
+        -*)
+            exec_flags+=("$1")
+            shift
+            ;;
+        *)
+            break
+            ;;
+        esac
+    done
+
     if [ $# -eq 0 ]; then
         log error "run_in_deploy_helper_cmd requires a command"
         return 1
     fi
 
     log info "Executing in ${DEPLOY_HELPER_SERVICE}: $*"
-    "$DOCKER_COMPOSE_SCRIPT" exec "$DEPLOY_HELPER_SERVICE" "$@"
+    "$DOCKER_COMPOSE_SCRIPT" exec ${exec_flags[@]+"${exec_flags[@]}"} "$DEPLOY_HELPER_SERVICE" "$@"
 }

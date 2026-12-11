@@ -1,2 +1,8 @@
 # Staging extension of the base configuration.
-services: {}
+x-staging-config: &staging-config
+  env_file:
+    - .env.docker.staging.local
+
+services:
+  deploy-helper:
+    <<: *staging-config

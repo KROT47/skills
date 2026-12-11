@@ -2,7 +2,7 @@
 
 DEPLOY_SCRIPTS_UTILS_DIR=$(realpath "$(dirname "${BASH_SOURCE[0]}")")
 DEPLOY_SCRIPTS_DIR=$(realpath "$DEPLOY_SCRIPTS_UTILS_DIR/..")
-DOCKER_COMPOSE_SCRIPT="$DEPLOY_SCRIPTS_DIR/docker_compose.sh"
+DOCKER_COMPOSE_SCRIPT="$DEPLOY_SCRIPTS_DIR/compose.sh"
 
 ### ------------- PREPARING START ------------- ###
 cd "$(dirname "${BASH_SOURCE[0]}")"

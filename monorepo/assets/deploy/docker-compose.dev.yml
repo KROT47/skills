@@ -1,2 +1,8 @@
 # Development extension of the base configuration.
-services: {}
+x-dev-config: &dev-config
+  env_file:
+    - .env.docker.development.local
+
+services:
+  deploy-helper:
+    <<: *dev-config

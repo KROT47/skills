@@ -1,2 +1,8 @@
 # Production extension of the base configuration.
-services: {}
+x-prod-config: &prod-config
+  env_file:
+    - .env.docker.production.local
+
+services:
+  deploy-helper:
+    <<: *prod-config

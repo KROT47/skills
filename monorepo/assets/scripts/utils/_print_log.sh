@@ -1,13 +1,114 @@
 #!/bin/bash
 
-VERBOSE=false
-for arg in "$@"; do
-  case $arg in
-  --verbose)
-    VERBOSE=true
+# Colored logs for repository scripts.
+# Source this file, then call print_log or print_module_log.
+# A message is printed when it is at least as severe as the active level.
+# --silent selects the error level: errors are printed, and less severe messages are not.
+#
+# Levels, from most verbose to least: debug, info, success, warning, error, quiet.
+#
+# Run from the repository root:
+#   . ./scripts/utils/_print_log.sh
+#   print_log info "Ready"
+#   print_log error "Failed"
+#
+# The sourcing script's arguments select the level. The last matching flag wins.
+#   --silent
+#   --verbose
+#   --log-level debug|info|success|warning|error|quiet
+#   --log-level=error
+
+# Severity rank. Quiet is a threshold above every message, so nothing is printed.
+log_level_rank() {
+  case "$1" in
+  debug) echo 10 ;;
+  info) echo 20 ;;
+  success | special) echo 30 ;;
+  warning | warn) echo 40 ;;
+  error) echo 50 ;;
+  quiet | none) echo 100 ;;
+  *) echo "" ;;
+  esac
+}
+
+# Unknown message types follow info: visible during normal runs, hidden when quieter.
+log_enabled() {
+  local message_rank active_rank
+
+  message_rank=$(log_level_rank "$1")
+  if [ -z "$message_rank" ]; then
+    message_rank=$(log_level_rank info)
+  fi
+
+  active_rank=$(log_level_rank "${LOG_LEVEL:-info}")
+  if [ -z "$active_rank" ]; then
+    active_rank=$(log_level_rank info)
+  fi
+
+  [ "$message_rank" -ge "$active_rank" ]
+}
+
+# Read level flags from this process. Flags win over a level inherited from
+# the parent, so child scripts that source this file keep the parent's level
+# unless they pass a flag of their own.
+apply_log_level_from_args() {
+  local arg selected=""
+
+  while [ $# -gt 0 ]; do
+    arg="$1"
+    case "$arg" in
+    --verbose)
+      selected=debug
+      ;;
+    --silent)
+      selected=error
+      ;;
+    --log-level)
+      shift
+      # A missing value, or another flag in the value's place, is not a level.
+      if [ $# -eq 0 ] || [ "${1#-}" != "$1" ]; then
+        echo "Missing value for --log-level. Expected debug, info, success, warning, error, or quiet." >&2
+        exit 1
+      fi
+      selected="$1"
+      ;;
+    --log-level=*)
+      selected="${arg#--log-level=}"
+      ;;
+    esac
+    shift
+  done
+
+  if [ -n "$selected" ]; then
+    LOG_LEVEL="$selected"
+  elif [ -z "${LOG_LEVEL:-}" ]; then
+    LOG_LEVEL=info
+  fi
+
+  case "$LOG_LEVEL" in
+  warn) LOG_LEVEL=warning ;;
+  silent) LOG_LEVEL=error ;;
+  none) LOG_LEVEL=quiet ;;
+  esac
+
+  case "$LOG_LEVEL" in
+  debug | info | success | special | warning | error | quiet) ;;
+  *)
+    echo "Invalid log level: '$LOG_LEVEL'. Expected debug, info, success, warning, error, or quiet." >&2
+    exit 1
     ;;
   esac
-done
+
+  if [ "$LOG_LEVEL" = debug ]; then
+    VERBOSE=true
+  else
+    VERBOSE=false
+  fi
+
+  export LOG_LEVEL VERBOSE
+}
+
+apply_log_level_from_args "$@"
 
 color_text() {
   local color=$1
@@ -29,28 +130,32 @@ color_text() {
 }
 
 print_debug() {
-  # if $VERBOSE block debug logs
-  [ "$VERBOSE" = false ] && return
+  log_enabled debug || return 0
   echo "$(color_text cyan "$@")"
 }
 
 print_info() {
+  log_enabled info || return 0
   echo "$(color_text blue "$@")"
 }
 
 print_error() {
+  log_enabled error || return 0
   echo "$(color_text red "$@")"
 }
 
 print_success() {
+  log_enabled success || return 0
   echo "$(color_text green "$@")"
 }
 
 print_warning() {
+  log_enabled warning || return 0
   echo "$(color_text yellow "$@")"
 }
 
 print_special() {
+  log_enabled special || return 0
   echo "$(color_text magenta "$@")"
 }
 
@@ -66,6 +171,10 @@ function print_log() {
   local log_type="$1"
   shift
   local log_message="$*"
+
+  if ! log_enabled "$log_type"; then
+    return 0
+  fi
 
   local msg
 
