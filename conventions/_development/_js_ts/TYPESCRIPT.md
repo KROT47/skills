@@ -4,7 +4,7 @@ Apply these rules to initial TypeScript setup, source layout, imports, and re-ex
 
 ## Initial setup
 
-- During initial TypeScript setup in a project, install and use the `typescript-project-setup` skill.
+- During initial TypeScript setup in a project, follow the `https://www.skills.sh/microsoft/typescript-skills/typescript-project-setup` skill.
 
 ## Source root and alias
 

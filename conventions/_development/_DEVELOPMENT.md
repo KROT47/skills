@@ -1,9 +1,8 @@
 # DEVELOPMENT
 
-- Before adding a new dependency, technology, or service, check whether its provider publishes official agent skills.
-  - Install every applicable skill before starting that work.
-  - If no official skill is available, say so in the change summary.
-- Install skills with `npx skills` into `.agents/skills/` in the same change.
+- When adding a dependency, technology, or service, include every official agent skill its provider publishes.
+  - Install them in the same change with `npx skills`.
+  - When the provider publishes none, say so in the change summary.
 
 ## Routing
 

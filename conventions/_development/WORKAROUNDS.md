@@ -15,7 +15,7 @@ Maintain an inventory of active technical workarounds, hacks, and patches in `wi
 
 ## Dependency updates
 
-- Before updating dependencies, read the relevant scope indexes and entries and check upstream fixes.
+- Before updating dependencies, read the relevant scope indexes and entries. Affected versions and removal conditions in those entries identify which workarounds the update can affect.
 - After updating, verify each affected workaround and its original failure scenario. Keep, adapt, or remove it as appropriate. A version change or a patch failing to apply does not by itself prove the underlying issue is fixed.
 - Record dated review results in retained or adapted entries.
 

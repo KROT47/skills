@@ -14,7 +14,3 @@
 
 - When moving a page, preserve its ID and its associations with sections and attachments. Give a copy a new ID. Before replacing or deleting content, confirm it can be recovered from version control or ordinary trash; otherwise keep it and report the blocker.
 - Update affected indexes and editable incoming and outgoing [links](./LINKS.md). Leave [immutable journal entries](./DONE_JOURNAL.md#immutable-history) as they were.
-
-## Agent entry points
-
-A wiki entry point for agents should lead to the target checkout's root `AGENTS.md`. Its presence does not prove it was read. Maintain repository instructions, local skills, their manifests, and agent profiles with native file tools; keep role workflows at their owners.
