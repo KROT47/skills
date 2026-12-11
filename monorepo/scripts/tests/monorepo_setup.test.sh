@@ -198,6 +198,7 @@ for required in \
   deploy/base/docker-entrypoint.sh \
   deploy/base/docker-entrypoint-srv.sh \
   scripts/deploy/compose.sh \
+  scripts/deploy/recreate.sh \
   scripts/utils/confirm.sh
 do
   if [[ -e "${fresh_target}/${required}" ]]; then
@@ -237,6 +238,11 @@ if [[ -x "${fresh_target}/scripts/deploy/compose.sh" ]]; then
   pass "preserves compose.sh executable bit"
 else
   fail "preserves compose.sh executable bit"
+fi
+if [[ -x "${fresh_target}/scripts/deploy/recreate.sh" ]]; then
+  pass "preserves recreate.sh executable bit"
+else
+  fail "preserves recreate.sh executable bit"
 fi
 
 # Second run skips and does not recreate or overwrite.
