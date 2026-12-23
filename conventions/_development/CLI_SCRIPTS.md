@@ -34,25 +34,42 @@ scripts/
 - Implement simple operations in the shell command. Keep local steps and functions there. Extract an executable utility only for an independent operation with defined inputs and results. Put shared runtime functions in an importable module.
 - When a command needs another language, delegate from the shell entry point to a runtime utility. Use the project's existing language for that work when available. Change an existing script's language only when the task requires it. In agent workflows, invoke executable utilities directly as needed.
 
-## Script headers
+## Help text
 
-- Start every script, including internal utilities and test scripts, with a short comment block immediately after any shebang and required language directives. State why someone would use the script, what it does, and what it outputs or changes.
-- Include a runnable example of normal use in the header, with any required arguments. If the script accepts optional inputs, show a second invocation using one. For sourced or imported helpers, show how to load and use them. For tests managed by a runner, show the runner command.
+- In every directly executed script, including internal utilities and test scripts, define `print_help` immediately after the shebang and any required language directives. Print why someone would use the script, what it does, and what it outputs or changes.
+- Include a runnable example of normal use, with any required arguments. If the script accepts optional inputs, show a second invocation using one. For sourced or imported helpers, show how to load and use them. For tests managed by a runner, show the runner command.
 - State the starting directory for each set of usage examples. From the repository root, a service-local example can use `cd services/api && ./scripts/db/status.sh`.
+- Print help with a quoted heredoc so the text is literal. On `--help`, call `print_help` and exit with status `0` before any other work. In other languages, print the same text from the equivalent help function.
 
 ```sh
 #!/bin/sh
-# Inspect database logs when a connection fails.
-# Print recent log entries from the configured database container.
-# Run from the repository root
-#   ./scripts/db/logs.sh
-#   ./scripts/db/logs.sh --tail 20
+print_help() {
+  cat <<'EOF'
+Inspect database logs when a connection fails.
+Print recent log entries from the configured database container.
+
+Usage: ./scripts/db/logs.sh [--tail N]
+
+Options:
+  --tail N  Show the last N log entries (default: 10)
+
+Examples:
+Run from the repository root
+  ./scripts/db/logs.sh
+  ./scripts/db/logs.sh --tail 20
+EOF
+}
+
+if [ "${1:-}" = "--help" ]; then
+  print_help
+  exit 0
+fi
 ```
 
 ## User-facing help
 
 - Implement `--help` for every user-facing command, including wrappers. Handle it before validating required arguments, loading configuration or credentials, checking external tools, or prompting.
-- Print the command's purpose, invocation syntax, supported arguments and options, non-secret defaults, and basic usage examples to stdout. Exit with status `0` without making network calls or changing state.
+- Through `print_help`, also print invocation syntax, supported arguments and options, and non-secret defaults. Write help to stdout and exit with status `0` without making network calls or changing state.
 - Verify this behavior for each new or changed user-facing command. Invoke its entry point with only `--help` from outside the repository, with stdin closed and required settings unset.
 
 ## Confirmation and input
@@ -66,4 +83,4 @@ scripts/
 
 - Write results to stdout and prompts and diagnostics to stderr. Limit default output to required input, significant results, and the next action. If supported, use `--verbose` for detailed diagnostics and `--check` for checks that leave state unchanged.
 - Exit with status `0` on success. On failure, report the cause and next action to stderr, stop dependent work, and exit with a nonzero status.
-- Keep README instructions to prerequisites, a command, and the next step. Link to canonical process documentation. Keep the header, `--help`, and README examples consistent with the implemented arguments.
+- Keep README instructions to prerequisites, a command, and the next step. Link to canonical process documentation. Keep `print_help` and README examples consistent with the implemented arguments.

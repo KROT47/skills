@@ -5,6 +5,15 @@ Rules for organizing modular code, including module interfaces and imports. A sc
 ## Files and folders
 
 - Group files by scope. Keep code for the same scope in the same folder.
+- Place each unit test file in the same directory as the source file it tests. Name it with that file's base name and the project's test suffix. When the project has no test filename pattern yet, insert `.test` before the extension.
+
+```text
+<dir>/
+  fileToTest.ts
+  fileToTest.test.ts
+```
+
+- For standalone CLI scripts only keep tests in that CLI script scope's `tests/` directory. See [CLI SCRIPTS](./CLI_SCRIPTS.md).
 - Keep entry points small. Use them to read input, call the main process, and report the result.
 - Keep related small functions together; extract a separate file when it clarifies responsibility or enables reuse.
 - Keep a helper in its own scope unless another scope also needs it.
