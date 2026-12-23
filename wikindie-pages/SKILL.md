@@ -2,9 +2,9 @@
 name: wikindie-pages
 description: >-
   Creates and moves Wikindie pages as Markdown files under wiki/ in the current
-  checkout or task worktree, including leaf pages, index pages, nesting, and stable page ids. Use when adding,
+  checkout or task worktree, including leaf pages, index pages, nesting, images, and stable page ids. Use when adding,
   nesting, renaming, or moving a wiki page, _Index.md, page frontmatter, or
-  Markdown files in the workspace.
+  Markdown files in the workspace, and when adding an image to a page.
 ---
 
 # Wikindie pages on disk
@@ -73,14 +73,14 @@ Guide/Deep/Topic.md
 
 Keep one storage file per page. `Page.md` and `Page/_Index.md` together produce two tree nodes with the same path; opening the path loads the index.
 
-To add the first child under a leaf, convert the leaf, then create the child with `scripts/new_page.sh`. The rename keeps the parent's bytes and id:
+To add the first child under a leaf, convert the leaf, then create the child with `scripts/new_page.sh`. A child created while `Parent.md` still exists is not nested under Parent.
 
 ```bash
-mkdir Parent
+mkdir -p Parent
 mv Parent.md Parent/_Index.md
 ```
 
-A child created while `Parent.md` still exists is not nested under Parent.
+The rename keeps the id. The file is now one directory deeper, so add one `../` to each relative link in it. Moving an existing page under a leaf with `scripts/mv.sh` does all of this for you.
 
 ## Sections
 
@@ -97,21 +97,40 @@ The section path is relative to the page path. The `_sections` directory is skip
 - On an index, the file is inside the page directory: `Guide/_sections/notes.md`.
 - On a leaf, it is a sibling of the page file: `Sectioned.md` next to `Sectioned/_sections/notes.md`.
 
+## Images
+
+Put the image next to the Markdown file that shows it and link to it by a relative path. Other Markdown viewers read the same link:
+
+```markdown
+![Alt text](./image.png)
+```
+
+A running Wikindie moves the image to `.wikindie/attachments/<page id>/` a few seconds after the last change and updates the link, for example to `![Alt text](../.wikindie/attachments/pg_.../image.png)`. Keep that link and leave the image there. To replace the picture, write the new file over the one the link names.
+
+Where no Wikindie watches the files, as in most task worktrees, the image stays next to the page. That is a finished state: commit both files.
+
+- Supported types: png, jpg, jpeg, gif, webp, avif, svg.
+- In a section, the link is relative to the section file.
+- `/api/attachments/...` and `blob:` addresses work only inside the app. Write a relative path instead.
+
 ## Move
 
-The id stays. The path changes. A relative link inside a directory that moves as a whole still points at the same files. Update a link when the file it names is renamed, or when it reaches into or out of the moved page. Leave `.wikindie/attachments/<id>/` where it is.
+Always move and rename pages with this script. It takes sections and children along and updates links in the whole wiki, image links included:
 
-Stay inside the wiki root. A path that escapes it is rejected.
+```bash
+scripts/mv.sh --from wiki/NOTES.md --parent-dir wiki/Guide
+scripts/mv.sh --from wiki/Guide/Deep --parent-dir wiki --name Shallow
+```
 
-- Leaf with no sibling directory: rename the file. `Notes.md` can become `Renamed.md`, or `Guide/Notes.md` when `Guide/_Index.md` already exists.
-- Leaf with a section directory: move the file and that directory together, to the same new stem. Renaming only `Sectioned.md` leaves `Sectioned/_sections/` behind, and the next read creates empty section files at the new path.
-- Index: rename the whole directory. Children and sections move with it. Renaming only `_Index.md` turns the folder into a non-page, flattens its children, and makes the old index a leaf.
-- The new parent is an existing index page, or the space root. A missing parent is not a page. Convert a leaf parent before moving a page under it.
-- The destination path is free. Do not move a page into its own descendant.
-- Do not copy a page file. When a second page is required, create it with `scripts/new_page.sh`.
+`--from` is a leaf file or an index directory. `--parent-dir` is the wiki root or a page; a leaf parent becomes an index page. Without `--name` the page keeps its name. To rename in place, pass the current directory as `--parent-dir`.
 
-Spaces in a segment are fine: `My Notes.md` is the page `My Notes`.
+- The id stays, and with it `.wikindie/attachments/<id>/`. Leave that directory where it is.
+- An image next to a leaf stays in its old directory, and the link follows it.
+- Links from files outside `wiki/` are not updated. Search the repository for the old path and fix them.
+- When a second page is required, create it with `scripts/new_page.sh`. A copied file would repeat the id.
 
 ## Check
+
+After a move, read the script's `updated` lines and search the repository for the old path: no link may still name it.
 
 The tree lists the page under its index ancestors. Opening the page path returns the same id, `index: false` for a leaf and `index: true` for an index, and the path without `.md` or `/_Index`.
