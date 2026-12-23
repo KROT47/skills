@@ -1,7 +1,8 @@
 #!/bin/bash
-# File name of a page, shared by new_page.sh and mv.sh.
+# File name and title of a page, shared by new_page.sh and mv.sh.
 # Source this file. The caller defines die.
 #   normalize_filename "My Notes"   prints MY_NOTES.md
+#   title_from_name 26_05_02_MY_PLAN   prints MY PLAN
 
 upper_snake_stem() {
   local stem="$1"
@@ -51,4 +52,41 @@ normalize_filename() {
   fi
 
   printf '%s\n' "${snake}.md"
+}
+
+# Title of a page made from its name. Underscores become spaces.
+# A date at the start is removed together with the separators after it:
+#   YYYY_MM_DD  2026_02_01_RELEASE_NOTES  -> RELEASE NOTES
+#   YY_MM_DD    26_05_02_PLAN             -> PLAN
+#   DD_MM_YYYY  01_08_2026_REPORT         -> REPORT
+#   YYYYMMDD    20260908_REPORT           -> REPORT
+# The separator is "_", "-", "." or a space, the same between all parts of the date.
+# Day and month may be swapped.
+# Kept in the title:
+#   only a date              2026_02_01      -> 2026_02_01
+#   a date not at the start  PLAN_26_05_02   -> PLAN 26 05 02
+#   no day                   2026_02_REPORT  -> 2026 02 REPORT
+#   not a date               26_13_32_PLAN   -> 26 13 32 PLAN
+#   a version                1_2_3_RELEASE   -> 1 2 3 RELEASE
+# Wikindie follows the same rule in packages/backend/src/lib/pageTitle.ts.
+title_from_name() {
+  local name="$1"
+  local rest="" a="" b=""
+
+  if [[ "$name" =~ ^([0-9]{4}|[0-9]{2})([-_.\ ])([0-9]{2})([-_.\ ])([0-9]{2})[-_.\ ]+(.*)$ && "${BASH_REMATCH[2]}" == "${BASH_REMATCH[4]}" ]]; then
+    a="${BASH_REMATCH[3]}" b="${BASH_REMATCH[5]}" rest="${BASH_REMATCH[6]}"
+  elif [[ "$name" =~ ^([0-9]{2})([-_.\ ])([0-9]{2})([-_.\ ])[0-9]{4}[-_.\ ]+(.*)$ && "${BASH_REMATCH[2]}" == "${BASH_REMATCH[4]}" ]]; then
+    a="${BASH_REMATCH[1]}" b="${BASH_REMATCH[3]}" rest="${BASH_REMATCH[5]}"
+  elif [[ "$name" =~ ^(19|20)[0-9]{2}([0-9]{2})([0-9]{2})[-_.\ ]+(.*)$ ]]; then
+    a="${BASH_REMATCH[2]}" b="${BASH_REMATCH[3]}" rest="${BASH_REMATCH[4]}"
+  fi
+
+  # Day and month come in either order.
+  if [[ -n "$rest" ]] && ((10#$a >= 1 && 10#$b >= 1 && 10#$a <= 31 && 10#$b <= 31 && (10#$a <= 12 || 10#$b <= 12))); then
+    name="$rest"
+  elif [[ "$name" =~ ^[-_.\ 0-9]+$ ]]; then
+    printf '%s\n' "$name"
+    return
+  fi
+  printf '%s\n' "${name//_/ }"
 }

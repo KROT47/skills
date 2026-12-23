@@ -33,7 +33,7 @@ scripts/new_page.sh --parent-dir wiki/Guide --name "My Notes"
 
 The first read may reorder frontmatter and insert a blank line. Leave that rewrite in place.
 
-`title` is optional. The sidebar uses it when set, and otherwise the last path segment. A heading in the body is the body, not the title.
+`title` is optional. The sidebar uses it when set, and otherwise the last path segment. Keep the date of a dated file name out of it: `26_05_02_PLAN.md` has the title `PLAN`. A heading in the body is the body, not the title.
 
 Other frontmatter the app reads: `icon` (an emoji, or a legacy name such as `project`), `order` (a number; lower values come first, then title), `hidden: true` (omitted from the tree, still opened by path). `_AGENT.md` is always hidden. Set `kanban: true` only on a board.
 

@@ -325,6 +325,20 @@ run "$new_page" --parent-dir "$work/wiki/Guide/" --name 'my-document-2' </dev/nu
 assert_status 0 "a hyphenated name creates an upper snake case file"
 assert_page "hyphens and digits stay in the upper snake case name" "$work/wiki/Guide/MY_DOCUMENT_2.md" '"MY DOCUMENT 2"' "MY DOCUMENT 2"
 
+dated() {
+  local label="$1" name="$2" file="$3" title="$4"
+  run "$new_page" --parent-dir "$work/wiki/Dated" --name "$name" </dev/null
+  assert_page "$label" "$work/wiki/Dated/$file" "\"$title\"" "$title"
+}
+dated "a short date stays out of the title" 26_05_02_PLAN 26_05_02_PLAN.md "PLAN"
+dated "a full date stays out of the title" "2026-02-01 Release notes" 2026_02_01_RELEASE_NOTES.md "RELEASE NOTES"
+dated "a date with the day first stays out of the title" "01.08.2026 Report" 01_08_2026_REPORT.md "REPORT"
+dated "a date without separators stays out of the title" "20260908 Report" 20260908_REPORT.md "REPORT"
+dated "a name that is only a date is the title" 2026-02-01 2026_02_01.md "2026_02_01"
+dated "numbers that are not a date stay in the title" "26 13 32 Plan" 26_13_32_PLAN.md "26 13 32 PLAN"
+run "$new_page" --parent-dir "$work/wiki/26_05_02_BIG_PLAN" --name _Index </dev/null
+assert_page "an index title leaves out the date of its directory" "$work/wiki/26_05_02_BIG_PLAN/_Index.md" '"BIG PLAN"' "BIG PLAN"
+
 run "$new_page" --parent-dir "$work/wiki" --name '???' </dev/null
 assert_status 1 "a name without letters or digits fails"
 assert_stderr_has "a name without letters or digits is rejected" "Latin letter or digit"

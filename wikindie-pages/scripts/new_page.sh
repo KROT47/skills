@@ -37,7 +37,8 @@ Options:
 Defaults:
   id     pg_ plus 32 lowercase hex digits, from uuidgen
   file   UPPER_SNAKE_CASE.md. "My Notes" becomes MY_NOTES.md. _Index.md stays _Index.md
-  title  File name without .md, underscores replaced by spaces. For _Index.md, the parent directory's name
+  title  File name without .md, underscores replaced by spaces. For _Index.md, the parent directory's name.
+         A date at the start is left out: 26_05_02_PLAN.md gets the title PLAN
   index  A new directory inside wiki gets _Index.md from this command. The wiki root does not
 
 Requires uuidgen. Does not replace an existing file.
@@ -157,19 +158,18 @@ ensure_parent_dir() {
 page_title() {
   local parent="$1"
   local filename="$2"
-  local resolved stem
+  local resolved
 
   # Index page paths drop /_Index, so the title is the parent directory name.
   if [[ "$filename" == "_Index.md" ]]; then
     if ! resolved="$(cd -- "$parent" && pwd -L)"; then
       die "parent directory does not exist: $parent. Create it, then run the command again."
     fi
-    basename -- "$resolved"
+    title_from_name "$(basename -- "$resolved")"
     return
   fi
 
-  stem="${filename%.md}"
-  printf '%s\n' "${stem//_/ }"
+  title_from_name "${filename%.md}"
 }
 
 main() {
